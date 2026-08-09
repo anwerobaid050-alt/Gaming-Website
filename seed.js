@@ -1,6 +1,9 @@
+require('dotenv').config();
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 const mongoose = require('mongoose');
 const { faker } = require('@faker-js/faker');
-require('dotenv').config();
+
 
 const Product = require('./models/Product');
 const User = require('./models/User');
