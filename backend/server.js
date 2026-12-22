@@ -470,6 +470,19 @@ async function startServer() {
   }
 
   try {
+    let hostname = "unavailable";
+    try {
+      hostname = new URL(mongoUri).hostname || "unavailable";
+    } catch {
+      hostname = "unavailable";
+    }
+
+    console.log("MongoDB URI diagnostics:", {
+      exists: Boolean(mongoUri),
+      usesSrv: mongoUri.startsWith("mongodb+srv://"),
+      hostname,
+    });
+
     await mongoose.connect(mongoUri);
     console.log("Connected to MongoDB.");
 
