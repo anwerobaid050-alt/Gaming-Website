@@ -492,8 +492,11 @@ async function startServer() {
       );
     });
   } catch (error) {
-    const errorType = error instanceof Error ? error.name : "Unknown error";
-    console.error("MongoDB connection failed. Check database availability.", errorType);
+    console.error("MongoDB connection failed:", {
+      name: error.name,
+      message: error.message,
+      code: error.code,
+});
     process.exitCode = 1;
   }
 }
