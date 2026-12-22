@@ -1,6 +1,4 @@
 import dns from "node:dns/promises";
-
-dns.setServers(["1.1.1.1", "8.8.8.8"]);
 import { Buffer } from "node:buffer";
 import cors from "cors";
 import "dotenv/config";
@@ -12,9 +10,79 @@ import jwt from "jsonwebtoken";
 import contactRouter from "./contactRouter.js";
 import User from "./models/User.js";
 
+if (process.env.VERCEL !== "1") {
+  dns.setServers(["1.1.1.1", "8.8.8.8"]);
+}
+
 const app = express();
-const port = 5000;
-const jwtSecret = process.env.JWT_SECRET;
+let databaseConnectionPromise;
+
+function getConfigurationError() {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (typeof jwtSecret !== "string" || Buffer.byteLength(jwtSecret) < 32) {
+    return "JWT_SECRET must be set to a strong secret of at least 32 bytes.";
+  }
+
+  if (!process.env.MONGODB_URI) {
+    return "MONGODB_URI is not set.";
+  }
+
+  return null;
+}
+
+function getSafeMongoErrorDetails(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  const safeMessage = message.replace(
+    /mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi,
+    "[redacted MongoDB URI]"
+  );
+
+  return {
+    name: error instanceof Error ? error.name : "Unknown error",
+    message: safeMessage,
+    ...(typeof error?.code === "string" || typeof error?.code === "number"
+      ? { code: error.code }
+      : {}),
+  };
+}
+
+async function connectToDatabase() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (!databaseConnectionPromise) {
+    databaseConnectionPromise = mongoose
+      .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
+      .catch((error) => {
+        databaseConnectionPromise = undefined;
+        throw error;
+      });
+  }
+
+  await databaseConnectionPromise;
+  return mongoose.connection;
+}
+
+async function requireDatabase(request, response, next) {
+  const configurationError = getConfigurationError();
+  if (configurationError) {
+    console.error(configurationError);
+    return response.status(503).json({
+      message: "The service is not configured. Please try again later.",
+    });
+  }
+
+  try {
+    await connectToDatabase();
+    return next();
+  } catch (error) {
+    console.error("MongoDB connection failed.", getSafeMongoErrorDetails(error));
+    return response.status(503).json({
+      message: "The database is temporarily unavailable. Please try again later.",
+    });
+  }
+}
 
 app.use(cors());
 app.use(express.json({ limit: "10kb" }));
@@ -106,6 +174,9 @@ const games = [
 app.get("/games", (request, response) => {
   response.json(games);
 });
+
+app.use("/api/auth", requireDatabase);
+app.use("/api/favorites", requireDatabase);
 
 app.post("/api/auth/register", async (request, response) => {
   const { name, email, password } = request.body ?? {};
@@ -224,7 +295,7 @@ app.post("/api/auth/login", async (request, response) => {
       });
     }
 
-    const token = jwt.sign({}, jwtSecret, {
+    const token = jwt.sign({}, process.env.JWT_SECRET, {
       algorithm: "HS256",
       subject: user.id,
       expiresIn: "1h",
@@ -259,7 +330,7 @@ function authenticateToken(request, response, next) {
   }
 
   try {
-    const payload = jwt.verify(bearerMatch[1], jwtSecret, {
+    const payload = jwt.verify(bearerMatch[1], process.env.JWT_SECRET, {
       algorithms: ["HS256"],
     });
 
@@ -450,55 +521,30 @@ app.use((error, request, response, next) => {
   });
 });
 
-async function startServer() {
-  const mongoUri = process.env.MONGODB_URI;
-
-  if (typeof jwtSecret !== "string" || Buffer.byteLength(jwtSecret) < 32) {
-    console.error(
-      "JWT_SECRET must be set to a strong secret of at least 32 bytes in backend/.env."
-    );
-    process.exitCode = 1;
-    return;
-  }
-
-  if (!mongoUri) {
-    console.error(
-      "MONGODB_URI is not set. Add it to backend/.env before starting the backend."
-    );
+async function startLocalServer() {
+  const configurationError = getConfigurationError();
+  if (configurationError) {
+    console.error(configurationError);
     process.exitCode = 1;
     return;
   }
 
   try {
-    let hostname = "unavailable";
-    try {
-      hostname = new URL(mongoUri).hostname || "unavailable";
-    } catch {
-      hostname = "unavailable";
-    }
-
-    console.log("MongoDB URI diagnostics:", {
-      exists: Boolean(mongoUri),
-      usesSrv: mongoUri.startsWith("mongodb+srv://"),
-      hostname,
-    });
-
-    await mongoose.connect(mongoUri);
+    await connectToDatabase();
     console.log("Connected to MongoDB.");
 
+    const port = Number(process.env.PORT) || 5000;
     app.listen(port, () => {
-      console.log(
-        `Gaming Hub backend is running at http://localhost:${port}`
-      );
+      console.log(`Gaming Hub backend is listening on port ${port}.`);
     });
   } catch (error) {
-    console.error("MongoDB connection failed:", {
-      name: error.name,
-      message: error.message,
-      code: error.code,
-});
+    console.error("MongoDB connection failed.", getSafeMongoErrorDetails(error));
     process.exitCode = 1;
   }
 }
 
-startServer();
+export default app;
+
+if (process.env.VERCEL !== "1") {
+  startLocalServer();
+}
