@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import GameCard from "../components/GameCard.jsx";
+import { API_BASE_URL } from "../config/api.js";
 import useAuth from "../hooks/useAuth.js";
 import "../App.css";
 
@@ -38,7 +39,7 @@ function Profile() {
 
     async function loadProfile() {
       try {
-        const response = await fetch("http://localhost:5000/api/auth/me", {
+        const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         });
@@ -83,7 +84,7 @@ function Profile() {
 
     async function loadFavorites() {
       try {
-        const response = await fetch("http://localhost:5000/api/favorites", {
+        const response = await fetch(`${API_BASE_URL}/api/favorites`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         });
@@ -139,7 +140,7 @@ function Profile() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/favorites/${game.id}`,
+        `${API_BASE_URL}/api/favorites/${game.id}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },

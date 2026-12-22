@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import GameCard from "../components/GameCard.jsx";
+import { API_BASE_URL } from "../config/api.js";
 import useAuth from "../hooks/useAuth.js";
 import "../App.css";
 
@@ -29,7 +30,7 @@ function Games() {
   useEffect(() => {
     async function loadGames() {
       try {
-        const response = await fetch("http://localhost:5000/games");
+        const response = await fetch(`${API_BASE_URL}/games`);
 
         if (!response.ok) {
           throw new Error(`Games API returned HTTP ${response.status}.`);
@@ -74,7 +75,7 @@ function Games() {
 
     async function loadFavorites() {
       try {
-        const response = await fetch("http://localhost:5000/api/favorites", {
+        const response = await fetch(`${API_BASE_URL}/api/favorites`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         });
@@ -141,7 +142,7 @@ function Games() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/favorites/${game.id}`,
+        `${API_BASE_URL}/api/favorites/${game.id}`,
         {
           method,
           headers: { Authorization: `Bearer ${token}` },

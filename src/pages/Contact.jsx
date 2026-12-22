@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { API_BASE_URL } from "../config/api.js";
 import "../App.css";
 
 function Contact() {
@@ -46,7 +47,7 @@ function Contact() {
     setFeedback(null);
 
     try {
-      const response = await fetch("http://localhost:5000/api/contact", {
+      const response = await fetch(`${API_BASE_URL}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(contact),

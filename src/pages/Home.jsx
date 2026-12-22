@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { API_BASE_URL } from "../config/api.js";
 import "../App.css";
 
 function Home() {
@@ -10,7 +11,7 @@ function Home() {
   useEffect(() => {
     async function loadFeaturedGames() {
       try {
-        const response = await fetch("http://localhost:5000/games");
+        const response = await fetch(`${API_BASE_URL}/games`);
 
         if (!response.ok) {
           throw new Error(`Games API returned HTTP ${response.status}.`);

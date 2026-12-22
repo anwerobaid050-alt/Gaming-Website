@@ -65,7 +65,7 @@ gaming-hub/
 
 ## Setup
 
-Install Node.js and npm, and have a MongoDB database available. The frontend currently calls the API at `http://localhost:5000`, and the backend listens on port `5000`.
+Install Node.js and npm, and have a MongoDB database available. The backend listens on port `5000` locally. The frontend reads its API base URL from `VITE_API_BASE_URL`, which defaults to `http://localhost:5000` for local development. For a deployed frontend, set `VITE_API_BASE_URL` to the deployed backend's base URL without a trailing slash.
 
 ### Configure the backend
 

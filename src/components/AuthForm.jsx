@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../config/api.js";
 import useAuth from "../hooks/useAuth.js";
-
-const API_URL = "http://localhost:5000/api/auth";
 
 function AuthForm({ mode }) {
   const isRegister = mode === "register";
@@ -30,7 +29,7 @@ function AuthForm({ mode }) {
     }
 
     try {
-      const response = await fetch(`${API_URL}/${mode}`, {
+      const response = await fetch(`${API_BASE_URL}/api/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
